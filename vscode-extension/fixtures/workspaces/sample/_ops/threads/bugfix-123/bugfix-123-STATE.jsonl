@@ -1,0 +1,2 @@
+{"type":"meta","thread":"bugfix-123","title":"一覧画面の表示崩れ","ticket":"BUG-123","branch":"fix/list-layout","worktree":"repos/app.worktrees/bugfix-123"}
+{"id":"001","status":"doing","title":"スマホ幅で表の列が重なる原因を調べる","detail":"Safari だけで起きる。CSS Grid の auto-fill が怪しい","waitingOn":"human"}

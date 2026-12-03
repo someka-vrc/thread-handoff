@@ -1,0 +1,4 @@
+{"id":"R-001","status":"open","title":"パスワード欄の桁数が項目定義書と違う","target":"repos/app/docs/design.md","action":"項目定義書の 64 桁に合わせる","refs":["repos/app/docs/design.md:1-1"]}
+{"id":"R-001","kind":"指摘","date":"2026-11-22 10:15","by":"user","text":"パスワードの最大桁数は 64 のはず"}
+{"id":"R-002","status":"resolved","title":"ボタン文言の表記ゆれ","target":"repos/app/docs/design.md"}
+{"id":"R-002","kind":"修正","date":"2026-11-22 11:00","by":"ai","text":"「ログイン」に統一した"}

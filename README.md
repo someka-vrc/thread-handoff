@@ -14,15 +14,20 @@ AI との作業には、次の困りごとがあった:
 そこで、作業を「スレッド」という単位に分け、やること・決めたこと・レビューの指摘をスレッドごとにファイルで残す仕組みを構築する。
 AI は `/kickoff` で作業を始め、`/handoff` で次のセッションへ引き継ぐ。繰り返し指摘されることは、人間の承認を経て共通規則として覚える。
 
-使用するファイルは Markdown と JSONL だけで、基本的に専用のツールは不要。オプションとして、JSONL の書式を JSON Schema で定義したものと、それを確かめるスクリプトを付けている。こちらを使うときだけ Python 3.8 以上が要る（下の「書式を確かめる（オプション）」）。
+使用するファイルは Markdown と JSONL だけで、基本的に専用のツールは不要。オプションとして次の2つを付けている。
+
+- JSONL の書式を JSON Schema で定義したものと、それを確かめるスクリプト。使うときだけ Python 3.8 以上が要る（下の「書式を確かめる（オプション）」）
+- スレッドを一覧・検索して、紐づくフォルダや URL を開く VS Code 拡張（下の「VS Code 拡張（オプション）」）
 
 ## 参照資料
 
 - [docs/DESIGN.md](docs/DESIGN.md): 設計思想と運用方針
 - [docs/HISTORY.md](docs/HISTORY.md): 設計の経緯
 - [docs/migration/v1.0.0-to-v1.1.0.md](docs/migration/v1.0.0-to-v1.1.0.md): v1.0.0 から v1.1.0 への移行ガイド
+- [docs/migration/v1.1.0-to-v1.2.0.md](docs/migration/v1.1.0-to-v1.2.0.md): v1.1.0 から v1.2.0 への移行ガイド（テンプレートの変更は無い）
+- [vscode-extension/README.md](vscode-extension/README.md): VS Code 拡張の機能と開発
 
-現在のバージョンは v1.1.0。
+現在のバージョンは v1.2.0。
 
 ## 使い方
 
@@ -39,7 +44,7 @@ AI は `/kickoff` で作業を始め、`/handoff` で次のセッションへ引
 - `.agents/skills/kickoff/SKILL.md`
   - **スレッドの切り方:** スレッドの切り方が定型的なら、「新しいスレッドの立ち上げ」を書き換える（ブランチ名の提示を必須としてスレッドIDに使用するなど。スラッシュを含むブランチ名に注意）。スレッド作成と同時に同名の追加ワークツリーが存在しなければ作成(git worktree add)するように指示するのも良い。
   - **`waitingOn`(待ち理由) の語彙:** kickoff の「4. STATE.jsonl の書き方」でカスタムする。 初期定義は `human`(ユーザー) / `client`(顧客)。変えたら `_ops/schema/state.schema.json` と `review.schema.json` の `waitingOn` の `enum` も直す。
-  - **`meta` の属性:** スレッドに紐づける情報(チケットやブランチ、ワークツリーフォルダなど)を属性として定義する。スキーマは未知の属性も1行の文字列なら通すので、足すだけならスキーマは直さなくてよい。
+  - **`meta` の属性:** スレッドに紐づける情報(チケットやブランチ、ワークツリーフォルダなど)を属性として定義する。スキーマは未知の属性も1行の文字列なら通すので、足すだけならスキーマは直さなくてよい。VS Code 拡張は値で URL・パスを見分けるので、名前の規則は要らない（パスを入れる属性の名前を `worktree`・`path`・`dir`・`file` などで終えると、パスが見つからないときに警告が出る）。
   - **スレッドID の書式:** ブランチ名など英小文字・数字・ハイフン以外を使うなら、`state.schema.json` の `meta.thread` の `pattern` を確かめる（初期定義は `/`・`\`・空白を含まない）。
   - **セッションタイトルの自動カスタム:** スレッドの開始時にセッションタイトルを自動編集させるには、「1. スレッドを決める」でタイトル書式を指定する。自動編集させないなら行ごと消すこと。
 - `.agents/skills/internal-review/SKILL.md`
@@ -61,6 +66,19 @@ python _ops/schema/check.py --no-warn  # エラーだけ
 - `SCHEMA` はスキーマ自体の問題（終了コード 2。記録は確かめない）。`check.py` は JSON Schema のうち使っているキーワードだけを自前で解釈するので、スキーマに新しいキーワード（`minItems` など）を足したら、`check.py` にも実装する。
 - 書式の定義は `_ops/schema/*.schema.json`（JSON Schema）。エラーが無ければ書式が保証されるので、スレッド横断の集計やサマリーは、このスキーマを前提にスクリプトを組めばよい。
 - Windows で `python` が無ければ `py`、macOS・Linux なら `python3`。
+
+### VS Code 拡張（オプション）
+
+ワークスペース（またはその中の `repos/<project>` など）を VS Code で開くと、全スレッドを一覧して、`meta` の URL はブラウザで、フォルダはエクスプローラーか新しい VS Code ウィンドウで、ファイルはエディタで開ける。STATE・log・REVIEW の内容で絞り込み、ID・作成日・更新日で並び替えられる。サイドバー・下部パネル・エディタのどこにでも出せる。読むだけで、記録は書き換えない。
+
+Marketplace には出していないので、`vscode-extension/` で `.vsix` を作って入れる（Node と yarn v1 が要る）。詳しくは [vscode-extension/README.md](vscode-extension/README.md)。
+
+```bash
+cd vscode-extension
+yarn install
+yarn vsix
+code --install-extension thread-handoff-navigator-<バージョン>.vsix
+```
 
 ### 作業の流れ
 

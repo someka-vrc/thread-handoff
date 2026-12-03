@@ -1,0 +1,3 @@
+{"type":"meta","thread":"broken","title":"壊れた行を含むスレッド","worktree":"repos/app"}
+{"id":"001","status":"doing","title":"閉じ括弧が無い行の次も読めること"
+{"id":"002","status":"next","title":"壊れた行の後の task"}

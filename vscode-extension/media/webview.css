@@ -1,0 +1,376 @@
+/* テーマの CSS 変数だけで色を決める（ライト・ダーク・ハイコントラスト対応） */
+:root {
+  --gap: 8px;
+  --radius: 4px;
+  --muted: var(--vscode-descriptionForeground);
+  --border: var(--vscode-panel-border, var(--vscode-widget-border, transparent));
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 0 var(--gap) var(--gap);
+  color: var(--vscode-foreground);
+  font-family: var(--vscode-font-family);
+  font-size: var(--vscode-font-size);
+  line-height: 1.45;
+}
+
+#app {
+  container-type: inline-size;
+}
+
+/* ---- ツールバー ---- */
+.toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px var(--gap);
+  align-items: center;
+  padding: var(--gap) 0;
+  background: var(--vscode-sideBar-background, var(--vscode-editor-background));
+}
+body.layout-panel .toolbar {
+  background: var(--vscode-panel-background, var(--vscode-editor-background));
+}
+body.layout-editor .toolbar {
+  background: var(--vscode-editor-background);
+}
+
+.search {
+  flex: 1 1 160px;
+  min-width: 0;
+  padding: 4px 6px;
+  color: var(--vscode-input-foreground);
+  background: var(--vscode-input-background);
+  border: 1px solid var(--vscode-input-border, transparent);
+  border-radius: 2px;
+  font: inherit;
+}
+.search:focus {
+  outline: 1px solid var(--vscode-focusBorder);
+  outline-offset: -1px;
+}
+
+.count {
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.btn {
+  padding: 1px 8px;
+  color: var(--vscode-button-secondaryForeground);
+  background: var(--vscode-button-secondaryBackground);
+  border: 1px solid var(--vscode-button-border, transparent);
+  border-radius: 2px;
+  font: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.btn:hover {
+  background: var(--vscode-button-secondaryHoverBackground);
+}
+.btn:focus-visible,
+a:focus-visible,
+.hit:focus-visible {
+  outline: 1px solid var(--vscode-focusBorder);
+  outline-offset: 1px;
+}
+.btn.icon {
+  padding: 1px 6px;
+}
+.btn.mini {
+  padding: 0 4px;
+  font-size: 0.85em;
+}
+
+a {
+  color: var(--vscode-textLink-foreground);
+  text-decoration: none;
+  cursor: pointer;
+}
+a:hover {
+  color: var(--vscode-textLink-activeForeground);
+  text-decoration: underline;
+}
+
+mark {
+  color: inherit;
+  background: var(--vscode-editor-findMatchHighlightBackground);
+  outline: 1px solid var(--vscode-editor-findMatchHighlightBorder, transparent);
+}
+
+.empty {
+  color: var(--muted);
+}
+
+h2.root {
+  margin: 12px 0 4px;
+  font-size: 0.9em;
+  font-weight: normal;
+  color: var(--muted);
+  word-break: break-all;
+}
+
+/* ---- スレッド ---- */
+.threads {
+  display: flex;
+  flex-direction: column;
+}
+
+.thread {
+  padding: 6px 0;
+  border-top: 1px solid var(--border);
+}
+.thread.archived {
+  opacity: 0.85;
+}
+
+.thread-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+}
+.thread-title {
+  font-weight: 600;
+}
+.thread-date {
+  color: var(--muted);
+  font-size: 0.85em;
+  white-space: nowrap;
+}
+
+.sort {
+  padding: 3px 4px;
+  color: var(--vscode-dropdown-foreground);
+  background: var(--vscode-dropdown-background);
+  border: 1px solid var(--vscode-dropdown-border, transparent);
+  border-radius: 2px;
+  font: inherit;
+}
+.sort:focus {
+  outline: 1px solid var(--vscode-focusBorder);
+  outline-offset: -1px;
+}
+.thread-actions {
+  margin-left: auto;
+  display: flex;
+  gap: 4px;
+}
+
+.badges {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.badge {
+  padding: 0 6px;
+  border-radius: 8px;
+  font-size: 0.8em;
+  color: var(--vscode-badge-foreground);
+  background: var(--vscode-badge-background);
+  white-space: nowrap;
+}
+.badge.next,
+.badge.later {
+  color: var(--muted);
+  background: transparent;
+  border: 1px solid var(--border);
+}
+.badge.waiting {
+  color: var(--vscode-editorWarning-foreground);
+  background: transparent;
+  border: 1px solid var(--vscode-editorWarning-foreground);
+  margin-left: 4px;
+}
+.badge.review {
+  color: var(--vscode-editorInfo-foreground);
+  background: transparent;
+  border: 1px solid var(--vscode-editorInfo-foreground);
+}
+.badge.warn {
+  color: var(--vscode-editorWarning-foreground);
+  background: transparent;
+  border: 1px dashed var(--vscode-editorWarning-foreground);
+}
+
+.thread-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 4px;
+  padding-left: 12px;
+}
+
+.metas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+}
+.meta {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+.meta-key {
+  color: var(--muted);
+  font-size: 0.85em;
+}
+.meta-key::after {
+  content: ":";
+}
+.meta-value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.meta-value.kind-text {
+  color: var(--vscode-foreground);
+  cursor: copy;
+}
+.meta-value.kind-text:hover {
+  text-decoration: underline dotted;
+}
+.meta-value.kind-missingPath {
+  color: var(--vscode-editorWarning-foreground);
+  text-decoration: line-through dotted;
+}
+.meta-actions {
+  display: inline-flex;
+  gap: 2px;
+  visibility: hidden;
+}
+.meta:hover .meta-actions,
+.meta:focus-within .meta-actions {
+  visibility: visible;
+}
+
+ul.doing,
+ul.hits {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+ul.doing li::before {
+  content: "▸ ";
+  color: var(--muted);
+}
+.task-id {
+  color: var(--muted);
+  font-family: var(--vscode-editor-font-family);
+  font-size: 0.9em;
+}
+
+.hit {
+  display: flex;
+  gap: 8px;
+  padding: 1px 4px;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.hit:hover {
+  background: var(--vscode-list-hoverBackground);
+}
+.hit-loc {
+  flex: none;
+  min-width: 6em;
+  color: var(--muted);
+  font-family: var(--vscode-editor-font-family);
+  font-size: 0.9em;
+}
+.hit-text {
+  /* 一致箇所が切れないよう折り返し、2行で止める */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  word-break: break-all;
+}
+
+.problems {
+  color: var(--vscode-editorWarning-foreground);
+  font-size: 0.9em;
+}
+
+.files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 0.9em;
+}
+
+details.archive {
+  margin-top: 8px;
+}
+details.archive > summary {
+  cursor: pointer;
+  color: var(--muted);
+  padding: 4px 0;
+}
+
+/* ---- 下部パネル: 横に広いときは表のように1行に並べる ---- */
+@container (min-width: 900px) {
+  body.layout-panel .thread {
+    display: grid;
+    grid-template-columns: minmax(220px, 1fr) 3fr;
+    gap: var(--gap);
+    align-items: start;
+  }
+  body.layout-panel .thread-head {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  body.layout-panel .thread-actions {
+    margin-left: 0;
+  }
+  body.layout-panel .thread-body {
+    margin-top: 0;
+    padding-left: 0;
+  }
+}
+
+/* ---- エディタ: カードを格子状に並べる ---- */
+body.layout-editor {
+  padding: 0 16px 16px;
+}
+body.layout-editor .threads {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+  gap: 12px;
+}
+body.layout-editor .thread {
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--vscode-editorWidget-background);
+}
+body.layout-editor .thread-body {
+  padding-left: 0;
+  margin-top: 8px;
+}
+body.layout-editor .metas {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
+  gap: 2px 8px;
+  align-items: baseline;
+}
+body.layout-editor .meta {
+  display: contents;
+}
+body.layout-editor .meta-value {
+  white-space: normal;
+  word-break: break-all;
+}
+body.layout-editor .files {
+  padding-top: 6px;
+  border-top: 1px dashed var(--border);
+}

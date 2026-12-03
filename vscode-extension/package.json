@@ -1,0 +1,247 @@
+{
+  "name": "thread-handoff-navigator",
+  "displayName": "Thread Handoff Navigator",
+  "description": "thread-handoff ワークスペースのスレッドを一覧し、STATE の meta（パス・URL）を開き、STATE・log・REVIEW を検索する",
+  "version": "0.2.0",
+  "publisher": "someka-vrc",
+  "license": "MIT",
+  "private": true,
+  "engines": {
+    "vscode": "^1.146.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "main": "./dist/extension.js",
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": true
+    },
+    "virtualWorkspaces": false
+  },
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "threadHandoff",
+          "title": "Thread Handoff",
+          "icon": "$(comment-discussion)"
+        }
+      ],
+      "panel": [
+        {
+          "id": "threadHandoffPanel",
+          "title": "Thread Handoff",
+          "icon": "$(comment-discussion)"
+        }
+      ]
+    },
+    "views": {
+      "threadHandoff": [
+        {
+          "id": "threadHandoff.tree",
+          "name": "スレッド",
+          "icon": "$(comment-discussion)"
+        }
+      ],
+      "threadHandoffPanel": [
+        {
+          "type": "webview",
+          "id": "threadHandoff.panelView",
+          "name": "スレッド一覧",
+          "icon": "$(comment-discussion)"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "threadHandoff.refresh",
+        "title": "再読み込み",
+        "category": "Thread Handoff",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "threadHandoff.filter",
+        "title": "絞り込み",
+        "category": "Thread Handoff",
+        "icon": "$(search)"
+      },
+      {
+        "command": "threadHandoff.clearFilter",
+        "title": "絞り込みを解除",
+        "category": "Thread Handoff",
+        "icon": "$(clear-all)"
+      },
+      {
+        "command": "threadHandoff.sort",
+        "title": "並び替え",
+        "category": "Thread Handoff",
+        "icon": "$(list-ordered)"
+      },
+      {
+        "command": "threadHandoff.openEditor",
+        "title": "エディタで一覧を開く",
+        "category": "Thread Handoff",
+        "icon": "$(open-preview)"
+      },
+      {
+        "command": "threadHandoff.showPanel",
+        "title": "下部パネルで一覧を開く",
+        "category": "Thread Handoff",
+        "icon": "$(layout-panel)"
+      },
+      {
+        "command": "threadHandoff.openExternalUrl",
+        "title": "ブラウザで開く",
+        "category": "Thread Handoff",
+        "icon": "$(link-external)"
+      },
+      {
+        "command": "threadHandoff.openInExplorer",
+        "title": "エクスプローラーで開く",
+        "category": "Thread Handoff",
+        "icon": "$(folder-opened)"
+      },
+      {
+        "command": "threadHandoff.openInNewWindow",
+        "title": "新しい VS Code ウィンドウで開く",
+        "category": "Thread Handoff",
+        "icon": "$(empty-window)"
+      },
+      {
+        "command": "threadHandoff.openInEditor",
+        "title": "エディタで開く",
+        "category": "Thread Handoff",
+        "icon": "$(go-to-file)"
+      },
+      {
+        "command": "threadHandoff.copyValue",
+        "title": "値をコピー",
+        "category": "Thread Handoff",
+        "icon": "$(copy)"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "threadHandoff.filter",
+          "when": "view == threadHandoff.tree",
+          "group": "navigation@1"
+        },
+        {
+          "command": "threadHandoff.clearFilter",
+          "when": "view == threadHandoff.tree && threadHandoff.filtered",
+          "group": "navigation@2"
+        },
+        {
+          "command": "threadHandoff.sort",
+          "when": "view == threadHandoff.tree",
+          "group": "navigation@3"
+        },
+        {
+          "command": "threadHandoff.refresh",
+          "when": "view == threadHandoff.tree",
+          "group": "navigation@4"
+        },
+        {
+          "command": "threadHandoff.openEditor",
+          "when": "view == threadHandoff.tree",
+          "group": "navigation@5"
+        },
+        {
+          "command": "threadHandoff.showPanel",
+          "when": "view == threadHandoff.tree",
+          "group": "navigation@6"
+        },
+        {
+          "command": "threadHandoff.refresh",
+          "when": "view == threadHandoff.panelView",
+          "group": "navigation@1"
+        },
+        {
+          "command": "threadHandoff.openEditor",
+          "when": "view == threadHandoff.panelView",
+          "group": "navigation@2"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "threadHandoff.openExternalUrl",
+          "when": "view == threadHandoff.tree && viewItem =~ /\\burl\\b/",
+          "group": "inline@1"
+        },
+        {
+          "command": "threadHandoff.openInEditor",
+          "when": "view == threadHandoff.tree && viewItem =~ /\\bfile\\b/",
+          "group": "inline@1"
+        },
+        {
+          "command": "threadHandoff.openInExplorer",
+          "when": "view == threadHandoff.tree && viewItem =~ /\\b(dir|file|thread)\\b/",
+          "group": "inline@2"
+        },
+        {
+          "command": "threadHandoff.openInNewWindow",
+          "when": "view == threadHandoff.tree && viewItem =~ /\\b(dir|thread)\\b/",
+          "group": "inline@3"
+        },
+        {
+          "command": "threadHandoff.copyValue",
+          "when": "view == threadHandoff.tree && viewItem =~ /\\bmeta\\b/",
+          "group": "inline@4"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "threadHandoff.openExternalUrl",
+          "when": "false"
+        },
+        {
+          "command": "threadHandoff.openInExplorer",
+          "when": "false"
+        },
+        {
+          "command": "threadHandoff.openInNewWindow",
+          "when": "false"
+        },
+        {
+          "command": "threadHandoff.openInEditor",
+          "when": "false"
+        },
+        {
+          "command": "threadHandoff.copyValue",
+          "when": "false"
+        },
+        {
+          "command": "threadHandoff.clearFilter",
+          "when": "threadHandoff.filtered"
+        }
+      ]
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "yarn package",
+    "compile": "yarn check-types && yarn lint && node esbuild.js",
+    "watch": "node esbuild.js --watch",
+    "package": "yarn check-types && yarn lint && node esbuild.js --production",
+    "check-types": "tsc --noEmit",
+    "lint": "eslint src",
+    "pretest:unit": "tsc -p tsconfig.test.json",
+    "test:unit": "mocha",
+    "vsix": "vsce package --no-dependencies --skip-license --allow-missing-repository",
+    "pretest:vscode": "node esbuild.js && tsc -p tsconfig.test.json",
+    "test:vscode": "node out/test/vscode/run.js"
+  },
+  "devDependencies": {
+    "@types/mocha": "^10.0.10",
+    "@types/node": "22.x",
+    "@types/vscode": "^1.146.0",
+    "@vscode/test-electron": "^3.1.0",
+    "@vscode/vsce": "^4.1.1",
+    "esbuild": "^0.28.2",
+    "eslint": "^10.16.0",
+    "mocha": "^12.0.3",
+    "typescript": "~5.9.0",
+    "typescript-eslint": "^8.74.0"
+  }
+}

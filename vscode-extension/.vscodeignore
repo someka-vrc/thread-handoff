@@ -1,0 +1,12 @@
+.vscode/**
+src/**
+out/**
+fixtures/**
+node_modules/**
+**/*.map
+**/*.ts
+tsconfig*.json
+eslint.config.mjs
+esbuild.js
+.mocharc.json
+.gitignore

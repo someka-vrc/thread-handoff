@@ -1,0 +1,2 @@
+{"date":"2026-11-20","title":"セッション保持方式","decision":"Cookie ベースのセッションにする","why":"既存の API がセッション前提のため","by":"user"}
+{"date":"2026-11-21","title":"エラーメッセージの出し方","decision":"フィールド直下に赤字で出す。トーストは使わない","why":"アクセシビリティ","by":"ai","files":["repos/app/docs/design.md"]}
