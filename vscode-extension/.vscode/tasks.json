@@ -8,10 +8,10 @@
       "isBackground": true,
       "problemMatcher": {
         "owner": "esbuild",
-        "pattern": { "regexp": "^✘ \[ERROR\] (.*)$", "message": 1 },
+        "pattern": { "regexp": "^✘ \\[ERROR\\] (.*)$", "message": 1 },
         "background": {
-          "activeBegin": "^\[watch\] build started",
-          "endsPattern": "^\[watch\] build finished"
+          "activeBegin": "^\\[watch\\] build started",
+          "endsPattern": "^\\[watch\\] build finished"
         }
       },
       "group": { "kind": "build", "isDefault": true }

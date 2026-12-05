@@ -17,6 +17,7 @@ description: 作業の途中経過を記録する軽量版。会話の現状を 
   - 進んだ・止まった・分かった → `status` / `waitingOn` / `detail` を直す
   - 新しい task・指示 → 最大ID+1 で末尾に足す（今やるなら `doing`、後でやるなら `next` / `later`）
   - タスク横断の進め方・状況 → note（`until` か `promote` を必ず付ける）
+  - ブランチ・ワークツリー・PR・チケットなどの紐付けが増えた・変わった・無くなった → prop の行を足す・直す・消す（kickoff の「4」と `_ops/META-PROPS.md` に従う。`grep -n '"type":"prop"'` で該当行を探す）
 - 書式は既存の行と同じにする（キー順・子は1階層まで・孫は作らない・値は1行・パスは `/` 区切り・引用符は「」）。task の行は次の形（必須は先頭の3つ。`waitingOn` は `human` か `client`）。
   `{"id":"003","status":"next","title":"…","detail":"…","dependsOn":["002"],"waitingOn":"human","refs":["_ops/threads/<thread-id>/work/<目的>/memo.md"]}`
 

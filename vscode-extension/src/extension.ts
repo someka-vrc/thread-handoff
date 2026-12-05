@@ -5,10 +5,11 @@ import {
   openDirInOs,
   openFileInEditor,
   openFolderInNewWindow,
-  openMeta,
-  openUrl,
+  openProp,
   revealFileInOs,
 } from "./vscode/actions";
+import { kindLabel } from "./core/propView";
+import { URL_KINDS, type Prop, type PropRow } from "./core/types";
 import { ALL_SORTS, SORT_KEY_LABELS, SORT_ORDER_LABELS, sortLabel } from "./core/sort";
 import { ThreadStore } from "./vscode/store";
 import { ThreadTreeProvider, type Node } from "./vscode/tree";
@@ -113,42 +114,53 @@ export function activate(context: vscode.ExtensionContext): TestApi {
     ),
 
     // ツリーの項目から呼ばれるコマンド
-    vscode.commands.registerCommand("threadHandoff.openDefault", (n: Node) => {
-      if (n?.type === "meta") {
-        return openMeta(n.entry);
+    vscode.commands.registerCommand("threadHandoff.openDefault", async (n: Node) => {
+      if (n?.type === "row") {
+        const p = await pickProp(n.row, () => true, "開くものを選ぶ");
+        return p && openProp(p);
       }
       return undefined;
     }),
-    vscode.commands.registerCommand("threadHandoff.openExternalUrl", (n: Node) => {
-      if (n?.type === "meta" && n.entry.kind === "url") {
-        return openUrl(n.entry.value);
+    vscode.commands.registerCommand("threadHandoff.openExternalUrl", async (n: Node) => {
+      if (n?.type === "row") {
+        const p = await pickProp(n.row, (x) => URL_KINDS.includes(x.kind), "ブラウザで開くものを選ぶ");
+        return p && openProp(p, "browser");
       }
       return undefined;
     }),
-    vscode.commands.registerCommand("threadHandoff.openInExplorer", (n: Node) => {
+    vscode.commands.registerCommand("threadHandoff.openInExplorer", async (n: Node) => {
       if (n?.type === "thread") {
         return openDirInOs(n.result.thread.dir);
       }
-      if (n?.type === "meta") {
-        return openMeta(n.entry, "explorer");
+      if (n?.type === "id") {
+        return openDirInOs(n.thread.dir);
+      }
+      if (n?.type === "row") {
+        const p = await pickProp(n.row, (x) => !!x.exists, "エクスプローラーで開くものを選ぶ");
+        return p && openProp(p, "explorer");
       }
       if (n?.type === "file") {
         return revealFileInOs(n.thread.files[n.file]!);
       }
       return undefined;
     }),
-    vscode.commands.registerCommand("threadHandoff.openInNewWindow", (n: Node) => {
+    vscode.commands.registerCommand("threadHandoff.openInNewWindow", async (n: Node) => {
       if (n?.type === "thread") {
         return openFolderInNewWindow(n.result.thread.dir);
       }
-      if (n?.type === "meta") {
-        return openMeta(n.entry, "window");
+      if (n?.type === "id") {
+        return openFolderInNewWindow(n.thread.dir);
+      }
+      if (n?.type === "row") {
+        const p = await pickProp(n.row, (x) => x.exists === "dir", "VS Code で開くフォルダを選ぶ");
+        return p && openProp(p, "window");
       }
       return undefined;
     }),
-    vscode.commands.registerCommand("threadHandoff.openInEditor", (n: Node) => {
-      if (n?.type === "meta" && n.entry.kind === "file") {
-        return openMeta(n.entry, "editor");
+    vscode.commands.registerCommand("threadHandoff.openInEditor", async (n: Node) => {
+      if (n?.type === "row") {
+        const p = await pickProp(n.row, (x) => x.exists === "file", "エディタで開くファイルを選ぶ");
+        return p && openProp(p, "editor");
       }
       if (n?.type === "file") {
         return openFileInEditor(n.thread.files[n.file as FileKey]!);
@@ -159,9 +171,13 @@ export function activate(context: vscode.ExtensionContext): TestApi {
       }
       return undefined;
     }),
-    vscode.commands.registerCommand("threadHandoff.copyValue", (n: Node) => {
-      if (n?.type === "meta") {
-        return copyText(n.entry.value);
+    vscode.commands.registerCommand("threadHandoff.copyValue", async (n: Node) => {
+      if (n?.type === "id") {
+        return copyText(n.thread.id);
+      }
+      if (n?.type === "row") {
+        const p = await pickProp(n.row, () => true, "コピーする値を選ぶ");
+        return p && openProp(p, "copy");
       }
       return undefined;
     }),
@@ -170,6 +186,19 @@ export function activate(context: vscode.ExtensionContext): TestApi {
   updateTree();
   void store.reload(true);
   return { store, tree, setQuery };
+}
+
+/** 行の中で条件に合う prop が1つならそれを、複数なら選んでもらう */
+async function pickProp(row: PropRow, filter: (p: Prop) => boolean, title: string): Promise<Prop | undefined> {
+  const candidates = row.props.filter(filter);
+  if (candidates.length <= 1) {
+    return candidates[0];
+  }
+  const picked = await vscode.window.showQuickPick(
+    candidates.map((p) => ({ label: p.name ?? kindLabel(p.kind), description: p.value, prop: p })),
+    { title: `${row.label}: ${title}` },
+  );
+  return picked?.prop;
 }
 
 export function deactivate(): void {}

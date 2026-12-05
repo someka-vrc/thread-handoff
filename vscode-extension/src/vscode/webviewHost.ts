@@ -1,8 +1,8 @@
 import * as crypto from "node:crypto";
 import * as vscode from "vscode";
-import { findDisplayMeta, toDto, type FromWebview, type RootDto, type ToWebview, type ViewState } from "../core/protocol";
+import { findProp, toDto, type FromWebview, type RootDto, type ToWebview, type ViewState } from "../core/protocol";
 import type { ThreadFileKind } from "../core/types";
-import { openDirInOs, openFolderInNewWindow, openMeta, openThreadFile } from "./actions";
+import { copyText, openDirInOs, openFolderInNewWindow, openProp, openThreadFile } from "./actions";
 import type { ThreadStore } from "./store";
 
 type Layout = "panel" | "editor";
@@ -76,11 +76,22 @@ export class ThreadWebview implements vscode.Disposable {
       case "refresh":
         await this.store.reload(true);
         return;
-      case "openMeta": {
+      case "openProp": {
         const t = this.store.get(m.thread);
-        const entry = t && findDisplayMeta(t, m.key);
-        if (entry) {
-          await openMeta(entry, m.how);
+        const prop = t && findProp(t, m.line, m.kind, m.value);
+        if (prop) {
+          await openProp(prop, m.how);
+        } else {
+          // 表示の後に STATE.jsonl が書き換わった
+          void vscode.window.showWarningMessage("STATE.jsonl が変わっていたので、読み込み直しました。もう一度選んでください。");
+          await this.store.reload(true);
+        }
+        return;
+      }
+      case "copyId": {
+        const t = this.store.get(m.thread);
+        if (t) {
+          await copyText(t.id);
         }
         return;
       }
@@ -113,12 +124,15 @@ export class ThreadWebview implements vscode.Disposable {
     const w = this.webview;
     const script = w.asWebviewUri(vscode.Uri.joinPath(this.extensionUri, "dist", "webview.js"));
     const style = w.asWebviewUri(vscode.Uri.joinPath(this.extensionUri, "media", "webview.css"));
+    // codicons はビルド時に dist/codicons/ へコピーしたもの（node_modules は vsix に入れない）
+    const codicons = w.asWebviewUri(vscode.Uri.joinPath(this.extensionUri, "dist", "codicons", "codicon.css"));
     return `<!DOCTYPE html>
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${w.cspSource}; script-src 'nonce-${nonce}';">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${w.cspSource}; font-src ${w.cspSource}; script-src 'nonce-${nonce}';">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="stylesheet" href="${codicons}">
 <link rel="stylesheet" href="${style}">
 <title>Thread Handoff</title>
 </head>

@@ -1,4 +1,9 @@
-{"type":"meta","thread":"feat-login","title":"ログイン画面の刷新","ticket":"https://example.com/issues/42","branch":"feat/login","worktree":"repos/app.worktrees/feat-login","pr":"https://github.com/example/app/pull/7","design":"repos/app/docs/design.md"}
+{"type":"meta","thread":"feat-login","title":"ログイン画面の刷新"}
+{"type":"prop","group":"impl","kind":"branch","value":"feat/login"}
+{"type":"prop","group":"impl","kind":"worktree","value":"repos/app.worktrees/feat-login"}
+{"type":"prop","group":"impl","kind":"pr","value":"https://github.com/example/app/pull/7"}
+{"type":"prop","kind":"ticket","value":"https://example.com/issues/42"}
+{"type":"prop","kind":"path","name":"設計書","value":"repos/app/docs/design.md"}
 {"type":"note","text":"画面設計書は「項目定義書」を正とする","until":"設計レビューが終わるまで"}
 {"id":"001","status":"doing","title":"ログインフォームの入力チェックを実装","detail":"メールアドレスとパスワードの必須チェック。桁数は項目定義書に従う"}
 {"id":"002","status":"next","title":"パスワードリセット導線の文言を顧客に確認","waitingOn":"client"}

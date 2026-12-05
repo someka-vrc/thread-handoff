@@ -1,7 +1,7 @@
 import { spawn } from "node:child_process";
 import * as vscode from "vscode";
 import { FILE_LABELS, type OpenHow } from "../core/protocol";
-import type { MetaEntry, SearchFileKind, Thread, ThreadFileKind } from "../core/types";
+import { URL_KINDS, type Prop, type SearchFileKind, Thread, ThreadFileKind } from "../core/types";
 
 /**
  * フォルダを OS のファイルマネージャーで「中に入った状態」で開く。
@@ -44,30 +44,28 @@ export async function copyText(text: string): Promise<void> {
   vscode.window.setStatusBarMessage(`コピーしました: ${text}`, 2000);
 }
 
-/** meta の値を開く。how を省くと種類ごとの既定（URL はブラウザ、フォルダはエクスプローラー、ファイルはエディタ） */
-export async function openMeta(entry: MetaEntry, how?: OpenHow): Promise<void> {
-  const target = entry.resolvedPath;
+/**
+ * prop を開く。how を省くと kind ごとの既定
+ * （pr・ticket・url はブラウザ、フォルダはエクスプローラー、ファイルはエディタ、branch・text はコピー）
+ */
+export async function openProp(prop: Prop, how?: OpenHow): Promise<void> {
   if (how === "copy") {
-    return copyText(entry.value);
+    return copyText(prop.value);
   }
-  switch (entry.kind) {
-    case "url":
-      return openUrl(entry.value);
+  if (URL_KINDS.includes(prop.kind)) {
+    return openUrl(prop.value);
+  }
+  const target = prop.resolvedPath;
+  if (target === undefined) {
+    return copyText(prop.value);
+  }
+  switch (prop.exists) {
     case "dir":
-      if (how === "window") {
-        return openFolderInNewWindow(target!);
-      }
-      return openDirInOs(target!);
+      return how === "window" ? openFolderInNewWindow(target) : openDirInOs(target);
     case "file":
-      if (how === "explorer") {
-        return revealFileInOs(target!);
-      }
-      return openFileInEditor(target!);
-    case "missingPath":
+      return how === "explorer" ? revealFileInOs(target) : openFileInEditor(target);
+    default:
       void vscode.window.showWarningMessage(`パスが見つかりません: ${target}`);
-      return;
-    case "text":
-      return copyText(entry.value);
   }
 }
 

@@ -1,5 +1,4 @@
 import * as assert from "node:assert/strict";
-import { displayMeta } from "../../core/protocol";
 import { formatDate, sortByThread, type SortSpec } from "../../core/sort";
 import type { Thread } from "../../core/types";
 
@@ -11,7 +10,7 @@ function thread(id: string, createdAt: number, modifiedAt: number): { thread: Th
       dir: `/ws/_ops/threads/${id}`,
       archived: false,
       format: "jsonl",
-      meta: [{ key: "ticket", value: "T-1", kind: "text" }],
+      props: [],
       tasks: [],
       openReviews: 0,
       files: {},
@@ -47,17 +46,7 @@ suite("sortByThread", () => {
   });
 });
 
-suite("displayMeta / formatDate", () => {
-  test("スレッドIDを先頭に id として足す", () => {
-    assert.deepEqual(
-      displayMeta(thread("x", 0, 0).thread).map((m) => [m.key, m.value]),
-      [
-        ["id", "x"],
-        ["ticket", "T-1"],
-      ],
-    );
-  });
-
+suite("formatDate", () => {
   test("日時の書式", () => {
     assert.equal(formatDate(new Date(2026, 0, 2, 3, 4).getTime()), "2026-01-02 03:04");
     assert.equal(formatDate(0), "-");

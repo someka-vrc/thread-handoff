@@ -158,12 +158,6 @@ h2.root {
   outline: 1px solid var(--vscode-focusBorder);
   outline-offset: -1px;
 }
-.thread-actions {
-  margin-left: auto;
-  display: flex;
-  gap: 4px;
-}
-
 .badges {
   display: inline-flex;
   flex-wrap: wrap;
@@ -208,50 +202,87 @@ h2.root {
   padding-left: 12px;
 }
 
-.metas {
+/* id と prop の行。見出し（id・group など）と中身の2列 */
+.props {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 2px 8px;
+  align-items: center;
+}
+.row-label {
+  color: var(--muted);
+  font-size: 0.85em;
+  white-space: nowrap;
+}
+.row-label::after {
+  content: ":";
+}
+.row-items {
   display: flex;
   flex-wrap: wrap;
   gap: 2px 14px;
+  min-width: 0;
 }
-.meta {
+.prop {
   display: inline-flex;
-  align-items: baseline;
-  gap: 6px;
+  align-items: center;
+  gap: 4px;
   min-width: 0;
   max-width: 100%;
 }
-.meta-key {
+.kind-icon {
+  flex: none;
+  color: var(--muted);
+}
+.prop-name {
   color: var(--muted);
   font-size: 0.85em;
 }
-.meta-key::after {
-  content: ":";
-}
-.meta-value {
+.prop-value {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   min-width: 0;
 }
-.meta-value.kind-text {
-  color: var(--vscode-foreground);
+.copyable {
   cursor: copy;
 }
-.meta-value.kind-text:hover {
+.copyable:hover {
   text-decoration: underline dotted;
 }
-.meta-value.kind-missingPath {
+.thread-id {
+  font-family: var(--vscode-editor-font-family);
+  font-size: 0.9em;
+}
+.prop.missing,
+.prop.missing .kind-icon {
   color: var(--vscode-editorWarning-foreground);
+}
+.prop.missing .prop-value {
   text-decoration: line-through dotted;
 }
-.meta-actions {
+
+/* アイコンのボタン。ホバーしなくても常に見せる */
+.icon-btn {
+  flex: none;
   display: inline-flex;
-  gap: 2px;
-  visibility: hidden;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  color: var(--vscode-icon-foreground, var(--vscode-foreground));
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  cursor: pointer;
 }
-.meta:hover .meta-actions,
-.meta:focus-within .meta-actions {
-  visibility: visible;
+.icon-btn:hover {
+  background: var(--vscode-toolbar-hoverBackground, var(--vscode-list-hoverBackground));
+}
+.icon-btn:focus-visible {
+  outline: 1px solid var(--vscode-focusBorder);
+  outline-offset: -1px;
 }
 
 ul.doing,
@@ -329,9 +360,6 @@ details.archive > summary {
     flex-direction: column;
     align-items: flex-start;
   }
-  body.layout-panel .thread-actions {
-    margin-left: 0;
-  }
   body.layout-panel .thread-body {
     margin-top: 0;
     padding-left: 0;
@@ -356,19 +384,6 @@ body.layout-editor .thread {
 body.layout-editor .thread-body {
   padding-left: 0;
   margin-top: 8px;
-}
-body.layout-editor .metas {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr) max-content;
-  gap: 2px 8px;
-  align-items: baseline;
-}
-body.layout-editor .meta {
-  display: contents;
-}
-body.layout-editor .meta-value {
-  white-space: normal;
-  word-break: break-all;
 }
 body.layout-editor .files {
   padding-top: 6px;

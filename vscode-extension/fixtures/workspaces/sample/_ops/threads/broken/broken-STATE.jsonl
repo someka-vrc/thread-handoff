@@ -1,3 +1,6 @@
-{"type":"meta","thread":"broken","title":"壊れた行を含むスレッド","worktree":"repos/app"}
+{"type":"meta","thread":"broken","title":"壊れた行を含むスレッド"}
+{"type":"prop","kind":"worktree","value":"repos/app"}
+{"type":"prop","kind":"pr","value":"PR-9"}
 {"id":"001","status":"doing","title":"閉じ括弧が無い行の次も読めること"
 {"id":"002","status":"next","title":"壊れた行の後の task"}
+{"type":"prop","kind":"branch","value":"late/branch"}

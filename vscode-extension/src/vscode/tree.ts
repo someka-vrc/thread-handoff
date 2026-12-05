@@ -1,26 +1,57 @@
 import * as path from "node:path";
 import * as vscode from "vscode";
-import { displayMeta, FILE_LABELS, threadKey } from "../core/protocol";
+import { FILE_LABELS, threadKey } from "../core/protocol";
+import { groupProps, isTextKind, kindLabel } from "../core/propView";
 import { formatDate } from "../core/sort";
-import type { MetaEntry, SearchHit, Thread, ThreadFileKind, ThreadSearchResult } from "../core/types";
+import { URL_KINDS, type Prop, type PropRow, type SearchHit, Thread, ThreadFileKind, ThreadSearchResult } from "../core/types";
 import type { ThreadStore } from "./store";
 
 export type Node =
   | { type: "root"; root: string; results: ThreadSearchResult[] }
   | { type: "archive"; root: string; results: ThreadSearchResult[] }
   | { type: "thread"; result: ThreadSearchResult }
-  | { type: "meta"; thread: Thread; entry: MetaEntry }
+  | { type: "id"; thread: Thread }
+  | { type: "row"; thread: Thread; row: PropRow }
   | { type: "files"; thread: Thread }
   | { type: "file"; thread: Thread; file: ThreadFileKind }
   | { type: "hit"; thread: Thread; hit: SearchHit };
 
-const META_ICONS: Record<MetaEntry["kind"], string> = {
+const ROW_ICONS: Record<Prop["kind"], string> = {
+  branch: "git-branch",
+  worktree: "folder",
+  pr: "git-pull-request",
+  ticket: "issues",
+  path: "file-symlink-directory",
   url: "link-external",
-  dir: "folder",
-  file: "file",
-  missingPath: "warning",
   text: "symbol-string",
 };
+
+/**
+ * 行の中の prop を短く表す。branch・text は値。ほかは、行の見出しが group なら name か kind、
+ * そうでなければ（見出しが name か kind なので）値を出す（webview と同じ規則）
+ */
+export function propCaption(p: Prop, grouped: boolean): string {
+  if (isTextKind(p.kind)) {
+    return p.name && grouped ? `${p.name} ${p.value}` : p.value;
+  }
+  const label = grouped ? (p.name ?? kindLabel(p.kind)) : p.value;
+  return p.resolvedPath !== undefined && !p.exists ? `⚠${label}` : label;
+}
+
+/** ツリーの行のインライン操作を出し分けるトークン（package.json の viewItem で照合する） */
+export function rowContextValue(row: PropRow): string {
+  const tokens = ["propRow"];
+  if (row.props.some((p) => URL_KINDS.includes(p.kind))) {
+    tokens.push("hasUrl");
+  }
+  if (row.props.some((p) => p.exists === "dir")) {
+    tokens.push("hasDir");
+  }
+  if (row.props.some((p) => p.exists === "file")) {
+    tokens.push("hasFile");
+  }
+  return tokens.join(" ");
+}
 
 export function describeCounts(t: Thread, openReviews = t.openReviews): string {
   const n = (s: string) => t.tasks.filter((x) => x.status === s).length;
@@ -98,7 +129,8 @@ export class ThreadTreeProvider implements vscode.TreeDataProvider<Node> {
         const t = node.result.thread;
         const children: Node[] = [
           ...node.result.hits.map((hit) => ({ type: "hit" as const, thread: t, hit })),
-          ...displayMeta(t).map((entry) => ({ type: "meta" as const, thread: t, entry })),
+          { type: "id" as const, thread: t },
+          ...groupProps(t.props).map((row) => ({ type: "row" as const, thread: t, row })),
         ];
         children.push({ type: "files", thread: t });
         return children;
@@ -145,8 +177,17 @@ export class ThreadTreeProvider implements vscode.TreeDataProvider<Node> {
       }
       case "thread":
         return this.threadItem(node.result, filtered, idSuffix);
-      case "meta":
-        return this.metaItem(node.thread, node.entry);
+      case "id": {
+        const item = new vscode.TreeItem("id", vscode.TreeItemCollapsibleState.None);
+        item.description = node.thread.id;
+        item.iconPath = new vscode.ThemeIcon("tag");
+        item.tooltip = node.thread.dir;
+        item.contextValue = "threadId";
+        item.id = `${threadKey(node.thread)}|id`;
+        return item;
+      }
+      case "row":
+        return this.rowItem(node.thread, node.row);
       case "files": {
         const item = new vscode.TreeItem("ファイル", vscode.TreeItemCollapsibleState.Collapsed);
         item.iconPath = new vscode.ThemeIcon("files");
@@ -214,18 +255,21 @@ export class ThreadTreeProvider implements vscode.TreeDataProvider<Node> {
     return item;
   }
 
-  private metaItem(t: Thread, e: MetaEntry): vscode.TreeItem {
-    const item = new vscode.TreeItem(e.key, vscode.TreeItemCollapsibleState.None);
-    item.description = e.value;
-    item.iconPath = new vscode.ThemeIcon(META_ICONS[e.kind]);
-    item.tooltip =
-      e.kind === "missingPath" ? `${e.resolvedPath}（見つかりません）` : (e.resolvedPath ?? e.value);
-    const kindToken = { url: "url", dir: "dir", file: "file", missingPath: "missing", text: "text" }[e.kind];
-    item.contextValue = `meta ${kindToken}`;
-    item.id = `${threadKey(t)}|meta|${e.key}|${t.meta.includes(e) ? "m" : "id"}`;
-    if (e.kind !== "text" && e.kind !== "missingPath") {
-      item.command = { command: "threadHandoff.openDefault", title: "開く", arguments: [{ type: "meta", thread: t, entry: e }] };
+  private rowItem(t: Thread, row: PropRow): vscode.TreeItem {
+    const item = new vscode.TreeItem(row.label, vscode.TreeItemCollapsibleState.None);
+    item.description = row.props.map((p) => propCaption(p, row.group !== undefined)).join("  ");
+    const first = row.props[0];
+    const missing = row.props.some((p) => p.resolvedPath !== undefined && !p.exists);
+    item.iconPath = new vscode.ThemeIcon(missing ? "warning" : row.group ? "symbol-namespace" : ROW_ICONS[first.kind]);
+    const md = new vscode.MarkdownString();
+    for (const p of row.props) {
+      const where = p.resolvedPath === undefined ? "" : p.exists ? "" : "（見つかりません）";
+      md.appendMarkdown(`- ${escapeMd(p.name ?? kindLabel(p.kind))}: ${escapeMd(p.value)}${where}\n`);
     }
+    item.tooltip = md;
+    item.contextValue = rowContextValue(row);
+    item.id = `${threadKey(t)}|row|${row.group ?? `#${first.line}`}`;
+    item.command = { command: "threadHandoff.openDefault", title: "開く", arguments: [{ type: "row", thread: t, row }] };
     return item;
   }
 }

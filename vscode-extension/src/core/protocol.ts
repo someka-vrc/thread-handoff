@@ -1,9 +1,26 @@
 import type { SortSpec } from "./sort";
-import type { MetaEntry, MetaValueKind, SearchFileKind, SearchHit, ThreadFileKind, Thread, ThreadFormat, ThreadSearchResult } from "./types";
+import { groupProps } from "./propView";
+import type { Prop, PropKind, SearchFileKind, SearchHit, ThreadFileKind, Thread, ThreadFormat, ThreadSearchResult } from "./types";
 
 /** スレッドを一意に指すキー（ルート・アーカイブか・ID） */
 export function threadKey(t: { root: string; archived: boolean; id: string }): string {
   return `${t.root}|${t.archived ? "archive" : "active"}|${t.id}`;
+}
+
+/** 拡張 → webview に渡す prop（解決した絶対パスは渡さない） */
+export interface PropDto {
+  line: number;
+  kind: PropKind;
+  name?: string;
+  value: string;
+  /** worktree / path のときだけ。パスの実体 */
+  exists?: "dir" | "file" | "missing";
+}
+
+export interface PropRowDto {
+  label: string;
+  group?: string;
+  props: PropDto[];
 }
 
 /** 拡張 → webview に渡すスレッド（表示に要るものだけ。パスの実体は渡さない） */
@@ -13,7 +30,7 @@ export interface ThreadDto {
   title?: string;
   archived: boolean;
   format: ThreadFormat;
-  meta: { key: string; value: string; kind: MetaValueKind }[];
+  rows: PropRowDto[];
   counts: { doing: number; next: number; later: number; waiting: number };
   doing: { id: string; title: string; waitingOn?: string }[];
   openReviews: number;
@@ -44,18 +61,28 @@ export type FromWebview =
   | { type: "search"; query: string }
   | { type: "refresh" }
   | { type: "sort"; sort: SortSpec }
-  | { type: "openMeta"; thread: string; key: string; how: OpenHow }
+  | { type: "openProp"; thread: string; line: number; kind: PropKind; value: string; how: OpenHow }
   | { type: "openThreadDir"; thread: string; how: "explorer" | "window" }
+  | { type: "copyId"; thread: string }
   | { type: "openFile"; thread: string; file: ThreadFileKind | SearchFileKind; line?: number };
 
-/** 表示用の meta。スレッドIDを先頭に「id」として足す（タイトルの横に並べると見切れるため） */
-export function displayMeta(t: Thread): MetaEntry[] {
-  return [{ key: "id", value: t.id, kind: "text" }, ...t.meta];
+/**
+ * 画面から指された prop を探す。行番号に加えて kind と value も照らし合わせ、
+ * 表示した後にファイルが書き換わっていたら見つからない扱いにする（別の prop を開かないため）
+ */
+export function findProp(t: Thread, line: number, kind: PropKind, value: string): Prop | undefined {
+  return t.props.find((p) => p.line === line && p.kind === kind && p.value === value);
 }
 
-/** 表示用の meta から key で探す（同じ key なら先頭のもの） */
-export function findDisplayMeta(t: Thread, key: string): MetaEntry | undefined {
-  return displayMeta(t).find((m) => m.key === key);
+function propDto(p: Prop): PropDto {
+  const dto: PropDto = { line: p.line, kind: p.kind, value: p.value };
+  if (p.name !== undefined) {
+    dto.name = p.name;
+  }
+  if (p.resolvedPath !== undefined) {
+    dto.exists = p.exists ?? "missing";
+  }
+  return dto;
 }
 
 export function toDto(r: ThreadSearchResult): ThreadDto {
@@ -67,7 +94,7 @@ export function toDto(r: ThreadSearchResult): ThreadDto {
     title: t.title,
     archived: t.archived,
     format: t.format,
-    meta: displayMeta(t).map((m) => ({ key: m.key, value: m.value, kind: m.kind })),
+    rows: groupProps(t.props).map((r) => ({ label: r.label, group: r.group, props: r.props.map(propDto) })),
     counts: {
       doing: count("doing"),
       next: count("next"),

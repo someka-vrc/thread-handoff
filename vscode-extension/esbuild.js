@@ -1,4 +1,6 @@
 // 拡張本体（Node）と webview（ブラウザ）の2つをバンドルする
+const fs = require("node:fs");
+const path = require("node:path");
 const esbuild = require("esbuild");
 
 const production = process.argv.includes("--production");
@@ -30,7 +32,18 @@ const common = {
   plugins: [problemMatcher],
 };
 
+/** webview のアイコン用に codicons の CSS とフォントを dist/codicons/ にコピーする（vsix は node_modules を含めないため） */
+function copyCodicons() {
+  const from = path.join(__dirname, "node_modules", "@vscode", "codicons", "dist");
+  const to = path.join(__dirname, "dist", "codicons");
+  fs.mkdirSync(to, { recursive: true });
+  for (const f of ["codicon.css", "codicon.ttf"]) {
+    fs.copyFileSync(path.join(from, f), path.join(to, f));
+  }
+}
+
 async function main() {
+  copyCodicons();
   const contexts = await Promise.all([
     esbuild.context({
       ...common,

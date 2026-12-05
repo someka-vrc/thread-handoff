@@ -1,5 +1,7 @@
 // webview（ブラウザ側）。表示する値は AI が書いた自由文なので、innerHTML は使わず textContent で入れる。
-import type { FromWebview, OpenHow, RootDto, ThreadDto, ToWebview, ViewState } from "../core/protocol";
+import type { FromWebview, OpenHow, PropDto, PropRowDto, RootDto, ThreadDto, ToWebview, ViewState } from "../core/protocol";
+import { isTextKind, kindLabel } from "../core/propView";
+import { URL_KINDS, type PropKind } from "../core/types";
 import { FILE_LABELS } from "../core/protocol";
 import { ALL_SORTS, formatDate, SORT_KEY_LABELS, SORT_ORDER_LABELS, type SortSpec } from "../core/sort";
 
@@ -46,6 +48,18 @@ declare function acquireVsCodeApi(): VsCodeApi;
   function button(label: string, title: string, onclick: () => void, cls = "btn"): HTMLButtonElement {
     const b = h("button", { class: cls, title, onclick: (e) => (e.stopPropagation(), onclick()) }, label);
     b.type = "button";
+    return b;
+  }
+
+  /** 常に見えるアイコンのボタン（codicons） */
+  function iconButton(icon: string, title: string, onclick: () => void, cls = ""): HTMLButtonElement {
+    const b = h(
+      "button",
+      { class: `icon-btn${cls ? ` ${cls}` : ""}`, title, onclick: (e) => (e.stopPropagation(), onclick()) },
+      h("i", { class: `codicon codicon-${icon}` }),
+    );
+    b.type = "button";
+    b.setAttribute("aria-label", title);
     return b;
   }
 
@@ -132,41 +146,101 @@ declare function acquireVsCodeApi(): VsCodeApi;
   app.append(toolbar, list);
 
   // ---- 描画 ----
-  function metaChip(t: ThreadDto, m: ThreadDto["meta"][number]): HTMLElement {
-    const open = (how: OpenHow) => send({ type: "openMeta", thread: t.key, key: m.key, how });
-    const main: Record<typeof m.kind, [string, OpenHow | undefined]> = {
-      url: ["ブラウザで開く", "browser"],
-      dir: ["エクスプローラーで開く", "explorer"],
-      file: ["エディタで開く", "editor"],
-      text: ["クリックでコピー", "copy"],
-      missingPath: ["パスが見つかりません", undefined],
-    };
-    const [title, how] = main[m.kind];
-    const value = h(
-      how ? "a" : "span",
-      { class: `meta-value kind-${m.kind}`, title: `${title}: ${m.value}`, onclick: how ? () => open(how) : undefined },
-      highlight(m.value),
-    );
-    if (value instanceof HTMLAnchorElement) {
-      value.href = "#";
-      value.addEventListener("click", (e) => e.preventDefault());
+  const KIND_ICONS: Record<PropKind, string> = {
+    branch: "git-branch",
+    worktree: "folder",
+    pr: "git-pull-request",
+    ticket: "issues",
+    path: "file-symlink-directory",
+    url: "link",
+    text: "symbol-string",
+  };
+  const isUrlKind = (k: PropKind) => URL_KINDS.includes(k);
+
+  /** 文字として見せる値（クリックでコピー） */
+  function copyable(text: string, title: string, onCopy: () => void, cls = ""): HTMLElement {
+    return h("span", { class: `copyable${cls ? ` ${cls}` : ""}`, title: `${title}（クリックでコピー）`, onclick: onCopy }, highlight(text));
+  }
+
+  /** 行の中の prop 1つ。値の型は kind で決まっている（拡張が推測しない） */
+  function propItem(t: ThreadDto, row: PropRowDto, p: PropDto): HTMLElement {
+    const open = (how: OpenHow) => send({ type: "openProp", thread: t.key, line: p.line, kind: p.kind, value: p.value, how });
+    const what = p.name ?? kindLabel(p.kind);
+    const icon = h("i", { class: `codicon codicon-${KIND_ICONS[p.kind]} kind-icon`, title: kindLabel(p.kind) });
+    if (isTextKind(p.kind)) {
+      return h(
+        "span",
+        { class: "prop" },
+        icon,
+        p.name && row.group ? h("span", { class: "prop-name" }, p.name) : null,
+        copyable(p.value, `${what}: ${p.value}`, () => open("copy"), "prop-value"),
+      );
     }
-    const extra: HTMLElement[] = [];
-    if (m.kind === "dir") {
-      extra.push(button("VS Code", "新しい VS Code ウィンドウで開く", () => open("window"), "btn mini"));
-    } else if (m.kind === "file") {
-      extra.push(button("場所", "エクスプローラーで場所を開く", () => open("explorer"), "btn mini"));
+    // 行の見出しが group のときは何の prop かを、そうでなければ値を見せる。
+    // 文字はクリックでコピー、開く操作はアイコンのボタンにそろえる
+    const caption = (title: string, cls = "prop-value") =>
+      copyable(row.group ? what : p.value, `${what}: ${p.value}${title}`, () => open("copy"), cls);
+    if (isUrlKind(p.kind)) {
+      return h(
+        "span",
+        { class: "prop" },
+        icon,
+        caption(""),
+        iconButton("link-external", `ブラウザで開く: ${p.value}`, () => open("browser")),
+      );
     }
-    if (m.kind !== "text") {
-      extra.push(button("⧉", "値をコピー", () => open("copy"), "btn mini"));
+    if (p.exists === "dir") {
+      return h(
+        "span",
+        { class: "prop" },
+        icon,
+        caption(""),
+        iconButton("vscode", `新しい VS Code ウィンドウで開く: ${p.value}`, () => open("window")),
+        iconButton("folder-opened", `エクスプローラーで開く: ${p.value}`, () => open("explorer")),
+      );
+    }
+    if (p.exists === "file") {
+      return h(
+        "span",
+        { class: "prop" },
+        h("i", { class: "codicon codicon-file kind-icon", title: kindLabel(p.kind) }),
+        caption(""),
+        iconButton("go-to-file", `エディタで開く: ${p.value}`, () => open("editor")),
+        iconButton("folder-opened", `エクスプローラーで場所を開く: ${p.value}`, () => open("explorer")),
+      );
     }
     return h(
       "span",
-      { class: "meta" },
-      h("span", { class: "meta-key" }, m.key),
-      value,
-      h("span", { class: "meta-actions" }, ...extra),
+      { class: "prop missing" },
+      h("i", { class: "codicon codicon-warning kind-icon", title: "パスが見つかりません" }),
+      caption("（パスが見つかりません）"),
     );
+  }
+
+  function propRows(t: ThreadDto): HTMLElement {
+    const idRow = [
+      h("span", { class: "row-label" }, "id"),
+      h(
+        "span",
+        { class: "row-items" },
+        h(
+          "span",
+          { class: "prop" },
+          copyable(t.id, `id: ${t.id}`, () => send({ type: "copyId", thread: t.key }), "prop-value thread-id"),
+          iconButton("vscode", "スレッドのフォルダを新しい VS Code ウィンドウで開く", () =>
+            send({ type: "openThreadDir", thread: t.key, how: "window" }),
+          ),
+          iconButton("folder-opened", "スレッドのフォルダをエクスプローラーで開く", () =>
+            send({ type: "openThreadDir", thread: t.key, how: "explorer" }),
+          ),
+        ),
+      ),
+    ];
+    const rows = t.rows.flatMap((row) => [
+      h("span", { class: "row-label", title: row.group ? `group: ${row.group}` : undefined }, row.label),
+      h("span", { class: "row-items" }, ...row.props.map((p) => propItem(t, row, p))),
+    ]);
+    return h("div", { class: "props" }, ...idRow, ...rows);
   }
 
   function badges(t: ThreadDto): HTMLElement {
@@ -200,15 +274,7 @@ declare function acquireVsCodeApi(): VsCodeApi;
             `${sort.key === "created" ? "作成" : "更新"} ${formatDate(sort.key === "created" ? t.createdAt : t.modifiedAt)}`,
           )
         : null,
-      h(
-        "span",
-        { class: "thread-actions" },
-        button("フォルダ", "スレッドのフォルダをエクスプローラーで開く", () =>
-          send({ type: "openThreadDir", thread: t.key, how: "explorer" }),
-        ),
-      ),
     );
-    const meta = h("div", { class: "metas" }, ...t.meta.map((m) => metaChip(t, m)));
     const files = h(
       "div",
       { class: "files" },
@@ -261,7 +327,7 @@ declare function acquireVsCodeApi(): VsCodeApi;
       "section",
       { class: `thread${t.archived ? " archived" : ""}` },
       head,
-      h("div", { class: "thread-body" }, t.meta.length > 0 ? meta : null, doing, hits, problems, files),
+      h("div", { class: "thread-body" }, propRows(t), doing, hits, problems, files),
     );
   }
 

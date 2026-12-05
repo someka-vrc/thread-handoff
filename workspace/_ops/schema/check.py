@@ -258,9 +258,18 @@ def check_rows(path, rows, schema, defs_for, rep):
 
 # ---- STATE ----
 
+PROP_URL_KINDS = ("pr", "ticket", "url")
+PROP_PATH_KINDS = ("worktree", "path")
+URL_RE = re.compile(r"^[a-zA-Z][a-zA-Z0-9+.-]*://")
+META_KEYS = ("type", "thread", "title")
+MIGRATION_HINT = "紐付け（ブランチ・ワークツリー・チケットなど）は prop の行に書く（docs/migration/v1.2.0-to-v1.3.0.md）"
+
+
 def state_kind(obj):
     if obj.get("type") == "meta":
         return "meta"
+    if obj.get("type") == "prop":
+        return "prop"
     if obj.get("type") == "note":
         return "note"
     if next(iter(obj), None) == "id":
@@ -284,6 +293,32 @@ def check_state(tid, path, rep):
             rep.error(path, no, "meta は1行目に置く")
         if meta.get("thread") != tid:
             rep.error(path, no, "thread「%s」がフォルダ名「%s」と違う" % (meta.get("thread"), tid))
+        extra = [k for k in meta if k not in META_KEYS]
+        if extra:
+            rep.error(path, no, "meta に置けるのは type・thread・title だけ（%s がある）。%s" % (
+                "・".join(extra), MIGRATION_HINT))
+
+    # prop の行は meta の直後にまとめる（間に note や task を挟まない）
+    kinds = [state_kind(o) for _, o in rows]
+    seen_other = False
+    for (no, o), kind in zip(rows, kinds):
+        if kind in ("note", "task"):
+            seen_other = True
+        elif kind == "prop" and seen_other:
+            rep.error(path, no, "prop の行は meta の直後にまとめる（note・task より前）")
+    for no, o in rows:
+        if state_kind(o) != "prop":
+            continue
+        kind, value = o.get("kind"), o.get("value")
+        if not isinstance(value, str):
+            continue
+        is_url = bool(URL_RE.match(value))
+        if kind in PROP_URL_KINDS and not is_url:
+            rep.error(path, no, "kind「%s」の value は URL にする（https:// など）" % kind)
+        elif kind in PROP_PATH_KINDS and is_url:
+            rep.error(path, no, "kind「%s」の value はパスにする（URL なら kind を url・pr・ticket にする）" % kind)
+        elif kind in PROP_PATH_KINDS and value.startswith("./"):
+            rep.warn(path, no, "パスは「./」を付けず、ワークスペースのトップからの相対パスで書く")
 
     seen = {}
     for no, o in rows:

@@ -1,12 +1,32 @@
-/** STATE.jsonl の meta の値をどう扱うか */
-export type MetaValueKind = "url" | "dir" | "file" | "missingPath" | "text";
+/** prop の kind（スキーマの enum と同じ） */
+export const PROP_KINDS = ["branch", "worktree", "pr", "ticket", "path", "url", "text"] as const;
+export type PropKind = (typeof PROP_KINDS)[number];
 
-export interface MetaEntry {
-  key: string;
+/** 値が URL の kind（ブラウザで開く） */
+export const URL_KINDS: readonly PropKind[] = ["pr", "ticket", "url"];
+/** 値がパスの kind（フォルダ・ファイルとして開く） */
+export const PATH_KINDS: readonly PropKind[] = ["worktree", "path"];
+
+/** STATE.jsonl の prop の行1つ（スレッドの紐付け） */
+export interface Prop {
+  /** STATE.jsonl の行番号（1 始まり）。画面からの操作でどの prop かを指すのに使う */
+  line: number;
+  group?: string;
+  kind: PropKind;
+  name?: string;
   value: string;
-  kind: MetaValueKind;
-  /** kind が dir / file / missingPath のとき、ワークスペースのルートで解決した絶対パス（OS 区切り） */
+  /** kind が worktree / path のとき、ワークスペースのルートで解決した絶対パス（OS 区切り） */
   resolvedPath?: string;
+  /** kind が worktree / path のとき、パスの実体（見つからなければ undefined） */
+  exists?: "dir" | "file";
+}
+
+/** 画面の1行。group が同じ prop は1行にまとめ、group の無い prop は1つで1行 */
+export interface PropRow {
+  /** 行の見出し（group、無ければ name か kind） */
+  label: string;
+  group?: string;
+  props: Prop[];
 }
 
 /** スレッドのファイルの種類 */
@@ -49,8 +69,8 @@ export interface Thread {
   archived: boolean;
   format: ThreadFormat;
   title?: string;
-  /** type / thread / title を除いた meta の属性（ファイルに書かれた順） */
-  meta: MetaEntry[];
+  /** prop の行（ファイルに書かれた順。読めなかった行は problems に入り、ここには入らない） */
+  props: Prop[];
   tasks: TaskSummary[];
   /** status が open / doing / hold の指摘の数 */
   openReviews: number;

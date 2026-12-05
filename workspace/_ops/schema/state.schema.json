@@ -2,10 +2,11 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "thread-handoff/state.schema.json",
   "title": "<thread-id>-STATE.jsonl の1行",
-  "description": "行の種類は先頭のキーで決まる。type が meta なら meta、type が note なら note、id で始まれば task。meta は1行目に1つだけ。キーは properties の順に並べる（x-keyOrder）。値の文字列は1行で、バックスラッシュを含まない。x-warnMaxLength は目安の字数で、超えると警告になる。",
+  "description": "行の種類は先頭のキーで決まる。type が meta なら meta、prop なら prop（スレッドの紐付け）、note なら note、id で始まれば task。meta は1行目に1つだけで、prop の行はその直後にまとめる。prop の kind と値の対応（URL かどうか）は check.py が確かめる。キーは properties の順に並べる（x-keyOrder）。値の文字列は1行で、バックスラッシュを含まない。x-warnMaxLength は目安の字数で、超えると警告になる。",
   "x-keyOrder": true,
   "oneOf": [
     { "$ref": "#/$defs/meta" },
+    { "$ref": "#/$defs/prop" },
     { "$ref": "#/$defs/note" },
     { "$ref": "#/$defs/task" }
   ],
@@ -26,12 +27,22 @@
       "properties": {
         "type": { "const": "meta" },
         "thread": { "type": "string", "pattern": "^[^/\\\\\\s]+$" },
-        "title": { "$ref": "#/$defs/line", "x-warnMaxLength": 20 },
-        "ticket": { "$ref": "#/$defs/line" },
-        "branch": { "$ref": "#/$defs/line" },
-        "worktree": { "$ref": "#/$defs/line" }
+        "title": { "$ref": "#/$defs/line", "x-warnMaxLength": 20 }
       },
-      "additionalProperties": { "$ref": "#/$defs/line" }
+      "additionalProperties": false
+    },
+    "prop": {
+      "description": "スレッドの紐付け1つ。kind で値の型が決まる（branch・text は文字列、worktree・path はワークスペースからの相対パスか絶対パス、pr・ticket・url は URL）。group は画面で1行にまとめる目印、name は表示名。語彙と書き方はワークスペースの _ops/META-PROPS.md",
+      "type": "object",
+      "required": ["type", "kind", "value"],
+      "properties": {
+        "type": { "const": "prop" },
+        "group": { "type": "string", "minLength": 1, "pattern": "^[^\\s\\\\]+$", "x-warnMaxLength": 12 },
+        "kind": { "enum": ["branch", "worktree", "pr", "ticket", "path", "url", "text"] },
+        "name": { "$ref": "#/$defs/line", "x-warnMaxLength": 30 },
+        "value": { "$ref": "#/$defs/line" }
+      },
+      "additionalProperties": false
     },
     "note": {
       "type": "object",

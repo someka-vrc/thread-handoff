@@ -25,9 +25,10 @@ AI は `/kickoff` で作業を始め、`/handoff` で次のセッションへ引
 - [docs/HISTORY.md](docs/HISTORY.md): 設計の経緯
 - [docs/migration/v1.0.0-to-v1.1.0.md](docs/migration/v1.0.0-to-v1.1.0.md): v1.0.0 から v1.1.0 への移行ガイド
 - [docs/migration/v1.1.0-to-v1.2.0.md](docs/migration/v1.1.0-to-v1.2.0.md): v1.1.0 から v1.2.0 への移行ガイド（テンプレートの変更は無い）
+- [docs/migration/v1.2.0-to-v1.3.0.md](docs/migration/v1.2.0-to-v1.3.0.md): v1.2.0 から v1.3.0 への移行ガイド（紐付けを `meta` の属性から prop の行へ）
 - [vscode-extension/README.md](vscode-extension/README.md): VS Code 拡張の機能と開発
 
-現在のバージョンは v1.2.0。
+現在のバージョンは v1.3.0。
 
 ## 使い方
 
@@ -44,9 +45,10 @@ AI は `/kickoff` で作業を始め、`/handoff` で次のセッションへ引
 - `.agents/skills/kickoff/SKILL.md`
   - **スレッドの切り方:** スレッドの切り方が定型的なら、「新しいスレッドの立ち上げ」を書き換える（ブランチ名の提示を必須としてスレッドIDに使用するなど。スラッシュを含むブランチ名に注意）。スレッド作成と同時に同名の追加ワークツリーが存在しなければ作成(git worktree add)するように指示するのも良い。
   - **`waitingOn`(待ち理由) の語彙:** kickoff の「4. STATE.jsonl の書き方」でカスタムする。 初期定義は `human`(ユーザー) / `client`(顧客)。変えたら `_ops/schema/state.schema.json` と `review.schema.json` の `waitingOn` の `enum` も直す。
-  - **`meta` の属性:** スレッドに紐づける情報(チケットやブランチ、ワークツリーフォルダなど)を属性として定義する。スキーマは未知の属性も1行の文字列なら通すので、足すだけならスキーマは直さなくてよい。VS Code 拡張は値で URL・パスを見分けるので、名前の規則は要らない（パスを入れる属性の名前を `worktree`・`path`・`dir`・`file` などで終えると、パスが見つからないときに警告が出る）。
   - **スレッドID の書式:** ブランチ名など英小文字・数字・ハイフン以外を使うなら、`state.schema.json` の `meta.thread` の `pattern` を確かめる（初期定義は `/`・`\`・空白を含まない）。
   - **セッションタイトルの自動カスタム:** スレッドの開始時にセッションタイトルを自動編集させるには、「1. スレッドを決める」でタイトル書式を指定する。自動編集させないなら行ごと消すこと。
+- `_ops/META-PROPS.md`
+  - **紐付け（prop）の決まり:** スレッドに紐づける情報（ブランチ・ワークツリー・PR・チケットなど）は、STATE.jsonl に `prop` の行として1つずつ書く。値の型は `kind`（`branch`・`worktree`・`pr`・`ticket`・`path`・`url`・`text`）で決まる。どの `group`（設計 `docs`・実装 `impl` など、画面で1行にまとめる単位）を使い、何を書き、パスをどう書くかを、このファイルに自由に書く。AI はスレッドの立ち上げ時と prop を足すときに読む。スキルやスキーマは直さなくてよい。
 - `.agents/skills/internal-review/SKILL.md`
   - **未解決一覧の該当箇所の書き方:** 初期定義はワークスペースからの相対パスと行番号（`repos/x/docs/a.md:40-52`）。使うツールでクリックして開けるように、Markdown のリンクや絶対パスに変えてよい（例: Codex では絶対パスと開始行のリンク）。原文を実ファイルから写して引用する要件は変えない。
   - **`kind`（経緯の分類）・`by`（発言者）の語彙:** 変えるなら `_ops/schema/review.schema.json` の `enum` も直す。
@@ -69,7 +71,7 @@ python _ops/schema/check.py --no-warn  # エラーだけ
 
 ### VS Code 拡張（オプション）
 
-ワークスペース（またはその中の `repos/<project>` など）を VS Code で開くと、全スレッドを一覧して、`meta` の URL はブラウザで、フォルダはエクスプローラーか新しい VS Code ウィンドウで、ファイルはエディタで開ける。STATE・log・REVIEW の内容で絞り込み、ID・作成日・更新日で並び替えられる。サイドバー・下部パネル・エディタのどこにでも出せる。読むだけで、記録は書き換えない。
+ワークスペース（またはその中の `repos/<project>` など）を VS Code で開くと、全スレッドを一覧して、STATE.jsonl の prop（ブランチ・ワークツリー・PR・チケットなど）を `group` ごとに1行にまとめて出す。PR・チケットなどの URL はブラウザで、フォルダはエクスプローラーか新しい VS Code ウィンドウで、ファイルはエディタで開ける。STATE・log・REVIEW の内容で絞り込み、ID・作成日・更新日で並び替えられる。サイドバー・下部パネル・エディタのどこにでも出せる。読むだけで、記録は書き換えない。
 
 Marketplace には出していないので、`vscode-extension/` で `.vsix` を作って入れる（Node と yarn v1 が要る）。詳しくは [vscode-extension/README.md](vscode-extension/README.md)。
 
@@ -90,6 +92,7 @@ code --install-extension thread-handoff-navigator-<バージョン>.vsix
 | レビューしてほしいとき                 | `/internal-review`     | 未解決一覧（review-pending.md）を読み、回答や対応の指示をチャットで伝える     |
 | 誤りを指摘するとき                     | `/internal-review`     | 普遍的な指摘を提案されたら、RULES.md に入れるか決める                         |
 | 指摘に回答・指示するとき               | 不要（AI が記録する）  | チャットで伝えるだけ。記録と一覧の更新を毎回頼まなくてよい                    |
+| スレッドを一覧から外すとき             | `/archive-thread`      | 「アーカイブして」と言う。残っている task・指摘などを見て、移すか決める       |
 
 ### 人間が手で触るもの
 
@@ -147,4 +150,8 @@ AI に参照してほしいが、git の変更には載せたくないファイ�
 
 #### archive/
 
-PR がマージされ、吸い上げも済んだ古いスレッドは、手で `_ops/archive/threads/` へ移す。スレッド内の work/ も一緒に移す。
+PR がマージされ、吸い上げも済んだ古いスレッドの退避先。AI に「アーカイブして」と言うと、archive-thread スキルが残っている task・未解決の指摘・HUMAN.md・`promote` 付きの note を一覧にして確認を取り、スレッドのフォルダ（work/ も含む）を `_ops/archive/threads/` へ移す。手で移してもよい。
+
+- **「アーカイブ」と言ったときだけ動く:** 「閉じて」「終わり」「完了」はセッションを閉じる handoff の言葉で、アーカイブはしない。AI からアーカイブを勧めることもない。
+- **戻すとき:** 「アーカイブから戻して」と言う。
+- ワークツリーとブランチは消さない。片付けは人間がやる。

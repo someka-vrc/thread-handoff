@@ -1,8 +1,8 @@
 {
   "name": "thread-handoff-navigator",
   "displayName": "Thread Handoff Navigator",
-  "description": "thread-handoff ワークスペースのスレッドを一覧し、STATE の meta（パス・URL）を開き、STATE・log・REVIEW を検索する",
-  "version": "0.2.0",
+  "description": "thread-handoff ワークスペースのスレッドを一覧し、STATE の prop（ブランチ・ワークツリー・PR など）を開き、STATE・log・REVIEW を検索する",
+  "version": "0.3.0",
   "publisher": "someka-vrc",
   "license": "MIT",
   "private": true,
@@ -167,28 +167,28 @@
       "view/item/context": [
         {
           "command": "threadHandoff.openExternalUrl",
-          "when": "view == threadHandoff.tree && viewItem =~ /\\burl\\b/",
+          "when": "view == threadHandoff.tree && viewItem =~ /\\b(hasUrl)\\b/",
           "group": "inline@1"
         },
         {
           "command": "threadHandoff.openInEditor",
-          "when": "view == threadHandoff.tree && viewItem =~ /\\bfile\\b/",
-          "group": "inline@1"
-        },
-        {
-          "command": "threadHandoff.openInExplorer",
-          "when": "view == threadHandoff.tree && viewItem =~ /\\b(dir|file|thread)\\b/",
+          "when": "view == threadHandoff.tree && viewItem =~ /\\b(hasFile|file)\\b/",
           "group": "inline@2"
         },
         {
           "command": "threadHandoff.openInNewWindow",
-          "when": "view == threadHandoff.tree && viewItem =~ /\\b(dir|thread)\\b/",
+          "when": "view == threadHandoff.tree && viewItem =~ /\\b(hasDir|thread|threadId)\\b/",
           "group": "inline@3"
         },
         {
-          "command": "threadHandoff.copyValue",
-          "when": "view == threadHandoff.tree && viewItem =~ /\\bmeta\\b/",
+          "command": "threadHandoff.openInExplorer",
+          "when": "view == threadHandoff.tree && viewItem =~ /\\b(hasDir|hasFile|file|thread|threadId)\\b/",
           "group": "inline@4"
+        },
+        {
+          "command": "threadHandoff.copyValue",
+          "when": "view == threadHandoff.tree && viewItem =~ /\\b(propRow|threadId)\\b/",
+          "group": "inline@5"
         }
       ],
       "commandPalette": [
@@ -236,6 +236,7 @@
     "@types/mocha": "^10.0.10",
     "@types/node": "22.x",
     "@types/vscode": "^1.146.0",
+    "@vscode/codicons": "^0.0.46-24",
     "@vscode/test-electron": "^3.1.0",
     "@vscode/vsce": "^4.1.1",
     "esbuild": "^0.28.2",

@@ -59,20 +59,18 @@ function tests(): void {
     ]);
   });
 
-  test("スレッドの子に meta とファイルが出る", () => {
+  test("スレッドの子に id・prop の行・ファイルが出る", () => {
     const login = api.tree.getChildren().find((n) => n.type === "thread" && n.result.thread.id === "feat-login")!;
     const children = api.tree.getChildren(login);
     const items = children.map((n) => api.tree.getTreeItem(n));
     assert.deepEqual(
-      items.map((i) => [i.label, i.contextValue]),
+      items.map((i) => [i.label, i.description, i.contextValue]),
       [
-        ["id", "meta text"],
-        ["ticket", "meta url"],
-        ["branch", "meta text"],
-        ["worktree", "meta dir"],
-        ["pr", "meta url"],
-        ["design", "meta file"],
-        ["ファイル", "threadFiles"],
+        ["id", "feat-login", "threadId"],
+        ["impl", "feat/login  worktree  PR", "propRow hasUrl hasDir"],
+        ["ticket", "https://example.com/issues/42", "propRow hasUrl"],
+        ["設計書", "repos/app/docs/design.md", "propRow hasFile"],
+        ["ファイル", undefined, "threadFiles"],
       ],
     );
     const files = api.tree.getChildren(children[children.length - 1]);
@@ -121,9 +119,9 @@ function tests(): void {
     }
   });
 
-  test("meta のファイルをエディタで開く", async () => {
+  test("prop のファイルをエディタで開く", async () => {
     const login = api.tree.getChildren().find((n) => n.type === "thread" && n.result.thread.id === "feat-login")!;
-    const design = api.tree.getChildren(login).find((n) => n.type === "meta" && n.entry.key === "design")!;
+    const design = api.tree.getChildren(login).find((n) => n.type === "row" && n.row.label === "設計書")!;
     await vscode.commands.executeCommand("threadHandoff.openInEditor", design);
     const editor = await waitFor(() =>
       vscode.window.activeTextEditor?.document.fileName.endsWith("design.md") ? vscode.window.activeTextEditor : undefined,

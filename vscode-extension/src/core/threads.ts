@@ -1,6 +1,6 @@
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { classifyMetaValue, type StatFn } from "./metaValue";
+import { META_KEYS, MIGRATION_DOC, parseProp, type StatFn } from "./props";
 import { ARCHIVE_THREADS_DIR, THREADS_DIR } from "./locator";
 import { collectValues, normalize } from "./text";
 import type { SearchFileKind, TaskSummary, Thread, ThreadFiles } from "./types";
@@ -21,7 +21,6 @@ export interface LoadedThread {
   lines: SearchLine[];
 }
 
-const META_FIXED_KEYS = new Set(["type", "thread", "title"]);
 const OPEN_REVIEW = new Set(["open", "doing", "hold"]);
 
 export const defaultStat: StatFn = async (p) => {
@@ -45,7 +44,7 @@ async function readText(p: string | undefined): Promise<string | undefined> {
 }
 
 function splitLines(text: string): string[] {
-  return text.replace(/^﻿/, "").split(/\r?\n/);
+  return text.replace(/^\uFEFF/, "").split(/\r?\n/);
 }
 
 interface ParsedLine {
@@ -74,6 +73,14 @@ function parseJsonl(text: string): ParsedLine[] {
   return out;
 }
 
+/** prop の行の type・kind は全行に共通する語なので、検索に入れない */
+function searchableValue(file: SearchFileKind, v: Record<string, unknown>): Record<string, unknown> {
+  if (file !== "state" || v.type !== "prop") {
+    return v;
+  }
+  return Object.fromEntries(Object.entries(v).filter(([k]) => k !== "type" && k !== "kind"));
+}
+
 function toSearchLines(file: SearchFileKind, text: string | undefined, jsonl: boolean): SearchLine[] {
   if (text === undefined) {
     return [];
@@ -84,7 +91,7 @@ function toSearchLines(file: SearchFileKind, text: string | undefined, jsonl: bo
       .filter((l) => l.text.length > 0);
   }
   return parseJsonl(text).map((p) => {
-    const shown = p.value ? collectValues(p.value).join(" / ") : p.raw;
+    const shown = p.value ? collectValues(searchableValue(file, p.value)).join(" / ") : p.raw;
     return { file, line: p.line, text: shown, norm: normalize(shown) };
   });
 }
@@ -147,7 +154,7 @@ export async function loadThread(
     dir,
     archived,
     format,
-    meta: [],
+    props: [],
     tasks: [],
     openReviews: 0,
     files,
@@ -157,6 +164,8 @@ export async function loadThread(
 
   const stateText = await readText(files.state);
   if (format === "jsonl" && stateText !== undefined) {
+    /** note・task が出てきたか（prop の行はその前にまとめる） */
+    let pastProps = false;
     for (const pl of parseJsonl(stateText)) {
       const v = pl.value;
       if (!v) {
@@ -167,18 +176,32 @@ export async function loadThread(
         if (typeof v.title === "string") {
           thread.title = v.title;
         }
-        for (const [key, value] of Object.entries(v)) {
-          if (META_FIXED_KEYS.has(key) || typeof value !== "string") {
-            continue;
+        const old = Object.keys(v).filter((k) => !META_KEYS.includes(k));
+        if (old.length > 0) {
+          // v1.2.0 までの書き方。値は表示せず、移行を促す
+          thread.problems.push(
+            `meta に v1.3.0 で廃止したキー（${old.join("・")}）がある。prop の行に移す（${MIGRATION_DOC}）`,
+          );
+        }
+      } else if (v.type === "prop") {
+        if (pastProps) {
+          thread.problems.push(`STATE.jsonl ${pl.line} 行目: prop の行は meta の直後にまとめる（note・task より前）`);
+        }
+        const r = await parseProp(v, pl.line, root, stat);
+        if (r.ok) {
+          thread.props.push(r.prop);
+        } else {
+          thread.problems.push(r.problem);
+        }
+      } else {
+        pastProps = true;
+        if (typeof v.id === "string" && typeof v.status === "string") {
+          const task: TaskSummary = { id: v.id, status: v.status, title: typeof v.title === "string" ? v.title : "" };
+          if (typeof v.waitingOn === "string") {
+            task.waitingOn = v.waitingOn;
           }
-          thread.meta.push(await classifyMetaValue(key, value, root, stat));
+          thread.tasks.push(task);
         }
-      } else if (typeof v.id === "string" && typeof v.status === "string") {
-        const task: TaskSummary = { id: v.id, status: v.status, title: typeof v.title === "string" ? v.title : "" };
-        if (typeof v.waitingOn === "string") {
-          task.waitingOn = v.waitingOn;
-        }
-        thread.tasks.push(task);
       }
     }
   } else if (format === "legacy") {
